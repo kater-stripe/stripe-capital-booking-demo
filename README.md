@@ -35,12 +35,19 @@ A complete integration demo showing Stripe Capital embedded components within a 
 
 ### Environment Setup
 
-Create a `.env` file with:
+Copy `.env.example` to `.env` and fill in your Stripe credentials:
+
+```bash
+cp .env.example .env
+```
+
+Update the `.env` file with your actual Stripe keys:
 
 ```env
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
-STRIPE_SECRET_KEY=sk_test_...
-NEXT_PUBLIC_STRIPE_CONNECTED_ACCOUNT_ID=acct_...
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_your_actual_key
+STRIPE_SECRET_KEY=sk_test_your_actual_key
+NEXT_PUBLIC_STRIPE_CONNECTED_ACCOUNT_ID=acct_your_main_account
+NEXT_PUBLIC_STRIPE_CAPITAL_ACCOUNT_ID=acct_your_capital_account
 ```
 
 ### Installation
