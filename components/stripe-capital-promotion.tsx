@@ -16,6 +16,7 @@ interface StripeCapitalPromotionProps {
   onClose: () => void
   stripePublishableKey?: string
   connectedAccountId?: string
+  capitalAccountId?: string
 }
 
 type CapitalStep = 'promotion' | 'application' | 'financing' | 'reporting'
@@ -24,9 +25,11 @@ type CapitalStep = 'promotion' | 'application' | 'financing' | 'reporting'
 export function StripeCapitalPromotion({ 
   onClose, 
   stripePublishableKey,
-  connectedAccountId 
+  connectedAccountId,
+  capitalAccountId 
 }: StripeCapitalPromotionProps) {
   const [stripeConnectInstance, setStripeConnectInstance] = useState<any>(null)
+  const [capitalConnectInstance, setCapitalConnectInstance] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currentStep, setCurrentStep] = useState<CapitalStep>('promotion')
@@ -34,15 +37,15 @@ export function StripeCapitalPromotion({
   const [hasFinancingInProgress, setHasFinancingInProgress] = useState(false)
 
   useEffect(() => {
-    if (!stripePublishableKey || !connectedAccountId) {
-      setError('Missing required Stripe configuration. Please provide your Stripe publishable key and connected account ID.')
+    if (!stripePublishableKey || !connectedAccountId || !capitalAccountId) {
+      setError('Missing required Stripe configuration. Please provide your Stripe publishable key, connected account ID, and capital account ID.')
       setLoading(false)
       return
     }
 
     const initializeStripe = async () => {
       try {
-        // Create account session for the connected account
+        // Create account session for the main connected account (financing & reporting)
         const accountSessionResponse = await fetch('/api/stripe/create-account-session', {
           method: 'POST',
           headers: {
@@ -64,7 +67,7 @@ export function StripeCapitalPromotion({
 
         const { client_secret } = await accountSessionResponse.json()
 
-        // Initialize Connect instance using fetchClientSecret pattern
+        // Initialize Connect instance for main account
         const connectInstance = loadConnectAndInitialize({
           publishableKey: stripePublishableKey,
           fetchClientSecret: async () => client_secret,
@@ -81,10 +84,53 @@ export function StripeCapitalPromotion({
         })
 
         setStripeConnectInstance(connectInstance)
+
+        // Create account session for the capital account (promotion & application)
+        const capitalAccountSessionResponse = await fetch('/api/stripe/create-capital-account-session', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            account: capitalAccountId,
+            components: {
+              capital_financing_promotion: {
+                enabled: true,
+              },
+              capital_financing_application: {
+                enabled: true,
+              },
+            },
+          }),
+        })
+
+        if (!capitalAccountSessionResponse.ok) {
+          throw new Error('Failed to create capital account session')
+        }
+
+        const { client_secret: capital_client_secret } = await capitalAccountSessionResponse.json()
+
+        // Initialize Connect instance for capital account
+        const capitalConnectInstance = loadConnectAndInitialize({
+          publishableKey: stripePublishableKey,
+          fetchClientSecret: async () => capital_client_secret,
+          appearance: {
+            theme: 'stripe',
+            variables: {
+              fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
+              fontSizeBase: '14px',
+              fontWeightNormal: '400',
+              fontWeightMedium: '500',
+              fontWeightBold: '600',
+            },
+          },
+        })
+
+        setCapitalConnectInstance(capitalConnectInstance)
         
         // Check for existing financing (this would normally come from your backend)
         // For demo purposes, you can set this to true to test the UI
-        setHasFinancingInProgress(true)
+        // setHasFinancingInProgress(true)
         
         setLoading(false)
       } catch (err) {
@@ -95,9 +141,9 @@ export function StripeCapitalPromotion({
     }
 
     initializeStripe()
-  }, [stripePublishableKey, connectedAccountId])
+  }, [stripePublishableKey, connectedAccountId, capitalAccountId])
 
-  if (!stripePublishableKey || !connectedAccountId) {
+  if (!stripePublishableKey || !connectedAccountId || !capitalAccountId) {
     return (
       <Card className="w-full max-w-2xl mx-auto">
         <CardHeader className="flex flex-row items-center justify-between">
@@ -117,6 +163,7 @@ export function StripeCapitalPromotion({
             <ul className="list-disc list-inside space-y-2 text-sm text-gray-600">
               <li>Stripe publishable key (starts with pk_)</li>
               <li>Connected account ID (starts with acct_)</li>
+              <li>Capital account ID (starts with acct_)</li>
             </ul>
             <p className="text-sm text-blue-600">
               Contact your administrator to configure these settings.
@@ -229,9 +276,13 @@ export function StripeCapitalPromotion({
         </div>
       ) : (
         <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm min-h-[600px]">
-          <ConnectCapitalFinancingPromotion 
-            onContinue={() => setCurrentStep('application')}
-          />
+          {capitalConnectInstance && (
+            <ConnectComponentsProvider connectInstance={capitalConnectInstance}>
+              <ConnectCapitalFinancingPromotion 
+                onContinue={() => setCurrentStep('application')}
+              />
+            </ConnectComponentsProvider>
+          )}
         </div>
       )}
     </div>
@@ -273,9 +324,13 @@ export function StripeCapitalPromotion({
         </div>
       ) : (
         <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm min-h-[600px]">
-          <ConnectCapitalFinancingApplication 
-            onApplicationComplete={() => setCurrentStep('financing')}
-          />
+          {capitalConnectInstance && (
+            <ConnectComponentsProvider connectInstance={capitalConnectInstance}>
+              <ConnectCapitalFinancingApplication 
+                onApplicationComplete={() => setCurrentStep('financing')}
+              />
+            </ConnectComponentsProvider>
+          )}
         </div>
       )}
     </div>
@@ -301,9 +356,13 @@ export function StripeCapitalPromotion({
         </div>
       </div>
       <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm min-h-[600px]">
-        <ConnectCapitalFinancing 
-          onFinancingAccepted={() => setCurrentStep('reporting')}
-        />
+        {stripeConnectInstance && (
+          <ConnectComponentsProvider connectInstance={stripeConnectInstance}>
+            <ConnectCapitalFinancing 
+              onFinancingAccepted={() => setCurrentStep('reporting')}
+            />
+          </ConnectComponentsProvider>
+        )}
       </div>
     </div>
   )
@@ -348,6 +407,9 @@ export function StripeCapitalPromotion({
                   headers: {
                     'Content-Type': 'application/json',
                   },
+                  body: JSON.stringify({
+                    accountId: connectedAccountId
+                  }),
                 })
                 
                 if (!response.ok) {

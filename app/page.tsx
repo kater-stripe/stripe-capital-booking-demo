@@ -106,6 +106,7 @@ export default function BookingDashboard() {
               onClose={handleCloseStripeCapital}
               stripePublishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
               connectedAccountId={process.env.NEXT_PUBLIC_STRIPE_CONNECTED_ACCOUNT_ID}
+              capitalAccountId={process.env.NEXT_PUBLIC_STRIPE_CAPITAL_ACCOUNT_ID}
             />
           </div>
         ) : (

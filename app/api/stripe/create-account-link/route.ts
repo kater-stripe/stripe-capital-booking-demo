@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 
 export async function POST(request: NextRequest) {
   try {
+    const body = await request.json()
+    const { accountId } = body
+    
     const stripeSecretKey = process.env.STRIPE_SECRET_KEY
-    const connectedAccountId = process.env.NEXT_PUBLIC_STRIPE_CONNECTED_ACCOUNT_ID
+    const connectedAccountId = accountId || process.env.NEXT_PUBLIC_STRIPE_CONNECTED_ACCOUNT_ID
 
     if (!stripeSecretKey) {
       console.error('STRIPE_SECRET_KEY environment variable not set')
