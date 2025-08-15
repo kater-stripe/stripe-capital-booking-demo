@@ -17,6 +17,10 @@ export default function BookingDashboard() {
   const handleCloseStripeCapital = () => {
     setShowStripeCapital(false)
   }
+
+  const handleHomeClick = () => {
+    setShowStripeCapital(false)
+  }
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -50,7 +54,14 @@ export default function BookingDashboard() {
         <nav className="bg-[#004494] px-4">
           <div className="flex items-center">
             <div className="flex items-center gap-8">
-              <div className="flex flex-col items-center py-3 px-2 bg-[#0071c2] text-white">
+              <div 
+                className={`flex flex-col items-center py-3 px-2 cursor-pointer transition-colors ${
+                  !showStripeCapital 
+                    ? 'bg-[#0071c2] text-white' 
+                    : 'text-white/80 hover:text-white hover:bg-white/10'
+                }`}
+                onClick={handleHomeClick}
+              >
                 <Home className="h-5 w-5 mb-1" />
                 <span className="text-xs">Home</span>
               </div>
@@ -82,7 +93,11 @@ export default function BookingDashboard() {
                 <span className="text-xs">Guest Reviews</span>
               </div>
               <div 
-                className="flex flex-col items-center py-3 px-2 text-white/80 hover:text-white cursor-pointer transition-colors" 
+                className={`flex flex-col items-center py-3 px-2 cursor-pointer transition-colors ${
+                  showStripeCapital 
+                    ? 'bg-[#0071c2] text-white' 
+                    : 'text-white/80 hover:text-white hover:bg-white/10'
+                }`}
                 onClick={handleFinanceClick}
               >
                 <BarChart3 className="h-5 w-5 mb-1" />
