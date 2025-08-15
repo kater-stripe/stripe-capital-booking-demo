@@ -112,6 +112,30 @@ export default function BookingDashboard() {
         ) : (
           /* Default Dashboard Content */
           <div className="max-w-6xl mx-auto">
+            {/* Capital Offer Qualification Banner */}
+            <div 
+              onClick={handleFinanceClick}
+              className="bg-gradient-to-r from-[#003580] to-[#0071c2] text-white rounded-lg p-6 mb-6 cursor-pointer hover:from-[#002860] hover:to-[#005bb5] transition-all duration-200 shadow-lg"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                    <BarChart3 className="h-6 w-6 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold mb-1">🎉 You are qualified for a capital offer!</h2>
+                    <p className="text-blue-100">
+                      Based on your booking performance, you're eligible for up to €25,000 in business funding. Click here to see details.
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-2xl font-bold">€25K+</div>
+                  <div className="text-sm text-blue-200">Available funding</div>
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Welcome Section */}
               <div className="bg-white rounded-lg p-6 shadow-sm">
